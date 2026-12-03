@@ -15,10 +15,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Echo variables
+        env:
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          REPO: ${{ github.repository }}
         run: |
-          echo "github.event.workflow_run.conclusion = ${{ github.event.workflow_run.conclusion }}"
-          echo "github.event.workflow_run.head_repository.full_name = ${{ github.event.workflow_run.head_repository.full_name }}"
-          echo "github.repository = ${{ github.repository }}"
+          echo "github.event.workflow_run.conclusion = $CONCLUSION"
+          echo "github.event.workflow_run.head_repository.full_name = $HEAD_REPO"
+          echo "github.repository = $REPO"
 
   publish:
     name: "Publish appliance as release"
@@ -33,10 +37,10 @@ jobs:
       - name: Download artifacts
         env:
           GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
+          ARTIFACTS_URL: ${{github.event.workflow_run.artifacts_url}}
         run: |
-           artifacts_url=${{ github.event.workflow_run.artifacts_url }}
 
-           gh api "$artifacts_url" -q '.artifacts[] | [.name, .archive_download_url] | @tsv' | while read artifact
+           gh api "$ARTIFACTS_URL" -q '.artifacts[] | [.name, .archive_download_url] | @tsv' | while read artifact
            do
              IFS=$'\t' read name url <<< "$artifact"
              gh api $url > "$name.zip"
