@@ -50,7 +50,7 @@ jobs:
           echo "expected_tag=v$(cat version.txt)" >> $GITHUB_OUTPUT
 
       - name: Publish artifacts as release
-        uses: ncipollo/release-action@v1.21.0
+        uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
         with:
           artifacts: "navappliance.zip,version.txt"
           name: ${{ steps.details.outputs.nav_version }}
