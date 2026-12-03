@@ -5,6 +5,10 @@ on:
     - cron: '42 * * * *'  # Run 42 minutes past every hour
   workflow_dispatch:
 
+permissions:
+  actions: write
+  contents: read
+
 jobs:
   getversion:
     name: "Get latest version of NAV package"
