@@ -164,7 +164,7 @@ jobs:
             navappliance/**/*
 
       - name: Cache downloaded VirtualBox binary
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: always() && steps.download-virtualbox.outputs.checksum
         id: virtualbox-cache-save
         with:
@@ -172,7 +172,7 @@ jobs:
           key: ${{ steps.download-virtualbox.outputs.checksum }}
 
       - name: Cache downloaded packer images
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: always() && steps.get-image-checksum.outputs.checksum
         id: packer-cache-save
         with:
