@@ -7,8 +7,10 @@ Administration Visualized](https://nav.uninett.no/) virtual appliance, using
 ## Building
 
 Appliances are built automatically by GitHub workflows in this repository.
-Successful builds are tagged and published as releases.  Check the [Releases
-page](https://github.com/Uninett/navappliance/releases) for the latest build.
+Successful builds of the `master` branch are tagged and published as
+releases.  Check the [Releases page][releases] for the latest build.
+
+[releases]: https://github.com/Uninett/navappliance/releases
 
 To build an appliance manually, run the `build.sh` script.
 
