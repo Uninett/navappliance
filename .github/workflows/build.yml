@@ -10,7 +10,9 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer build must not cancel a master build that may be publishing a
+  # release. Builds of master wait for each other instead.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
   packer:
@@ -179,6 +181,9 @@ jobs:
   release:
     name: "Publish the build as a release"
     needs: packer
+    # Builds of pull requests and other branches only verify that the
+    # appliance still builds. Only builds of master become releases.
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
       actions: read  # download the artifacts of this run
