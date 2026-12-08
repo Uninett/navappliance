@@ -19,8 +19,8 @@ jobs:
     defaults:
       run:
         shell: bash
-    permissions:
-      contents: write
+    outputs:
+      nav_version: ${{ steps.version.outputs.nav_version }}
     env:
       PACKER_LOG: 1
       PACKER_LOG_PATH: packer_build.log
@@ -34,6 +34,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Restore cached VirtualBox download
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -135,13 +137,6 @@ jobs:
             grep "Unpacking nav" "$PACKER_LOG_PATH" | awk -F '[()]' '{print $2}' > navappliance/version.txt
             echo "nav_version=$(cat navappliance/version.txt)" >> $GITHUB_OUTPUT
 
-      - name: Create annotated tag
-        run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git tag --force -a "v${{ steps.version.outputs.nav_version }}" -m "Successfully built with Debian package version ${{ steps.version.outputs.nav_version }}"
-          git push --force origin "v${{ steps.version.outputs.nav_version }}"
-
       - name: Upload version artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -178,3 +173,26 @@ jobs:
         with:
           path: ${{ env.PACKER_CACHE_DIR }}
           key: ${{ steps.get-image-checksum.outputs.checksum }}
+
+  tag:
+    name: "Tag the built commit with its NAV version"
+    needs: packer
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # push the release tag
+
+    steps:
+      # Unlike the packer job, this keeps the credentials, since the tag push
+      # below needs them.
+      - name: Checkout repository  # zizmor: ignore[artipacked]
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Create annotated tag
+        env:
+          NAV_VERSION: ${{ needs.packer.outputs.nav_version }}
+        run: |
+          test -n "$NAV_VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag --force -a "v${NAV_VERSION}" -m "Successfully built with Debian package version ${NAV_VERSION}"
+          git push --force origin "v${NAV_VERSION}"
