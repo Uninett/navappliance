@@ -21,6 +21,7 @@ jobs:
         shell: bash
     outputs:
       nav_version: ${{ steps.version.outputs.nav_version }}
+      appliance_artifact_id: ${{ steps.upload-appliance.outputs.artifact-id }}
     env:
       PACKER_LOG: 1
       PACKER_LOG_PATH: packer_build.log
@@ -152,6 +153,7 @@ jobs:
             **/*.webm
 
       - name: Upload appliance artifact
+        id: upload-appliance
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: navappliance
@@ -174,12 +176,18 @@ jobs:
           path: ${{ env.PACKER_CACHE_DIR }}
           key: ${{ steps.get-image-checksum.outputs.checksum }}
 
-  tag:
-    name: "Tag the built commit with its NAV version"
+  release:
+    name: "Publish the build as a release"
     needs: packer
     runs-on: ubuntu-latest
     permissions:
-      contents: write  # push the release tag
+      actions: read  # download the artifacts of this run
+      contents: write  # push the release tag and create the release
+    env:
+      NAV_VERSION: ${{ needs.packer.outputs.nav_version }}
+    defaults:
+      run:
+        shell: bash
 
     steps:
       # Unlike the packer job, this keeps the credentials, since the tag push
@@ -187,12 +195,37 @@ jobs:
       - name: Checkout repository  # zizmor: ignore[artipacked]
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Create annotated tag
+      # Use the API rather than actions/download-artifact, which unpacks
+      # artifacts. The release has always offered the appliance as this zip.
+      - name: Prepare release assets
         env:
-          NAV_VERSION: ${{ needs.packer.outputs.nav_version }}
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.packer.outputs.appliance_artifact_id }}
         run: |
+          test -n "$ARTIFACT_ID"
           test -n "$NAV_VERSION"
+          mkdir release
+          gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${ARTIFACT_ID}/zip" > release/navappliance.zip
+          printf '%s\n' "$NAV_VERSION" > release/version.txt
+
+      - name: Create annotated tag
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git tag --force -a "v${NAV_VERSION}" -m "Successfully built with Debian package version ${NAV_VERSION}"
           git push --force origin "v${NAV_VERSION}"
+
+      - name: Get build date
+        id: details
+        run: echo "date=$(date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
+
+      - name: Publish artifacts as release
+        uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
+        with:
+          artifacts: "release/navappliance.zip,release/version.txt"
+          name: ${{ env.NAV_VERSION }}
+          body: "Automated build on ${{ steps.details.outputs.date }}, using version ${{ env.NAV_VERSION }} of NAV Debian package"
+          token: ${{ github.token }}
+          allowUpdates: true
+          artifactErrorsFailBuild: true
+          tag: v${{ env.NAV_VERSION }}
