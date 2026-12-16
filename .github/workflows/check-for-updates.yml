@@ -5,6 +5,10 @@ on:
     - cron: '42 * * * *'  # Run 42 minutes past every hour
   workflow_dispatch:
 
+permissions:
+  actions: write
+  contents: read
+
 jobs:
   getversion:
     name: "Get latest version of NAV package"
@@ -16,7 +20,9 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Add NAV APT repository
         run: |
